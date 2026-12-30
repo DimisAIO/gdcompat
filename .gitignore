@@ -1,0 +1,14 @@
+# Never commit game files.
+*.ipa
+GeometryJump*
+*.app/
+Payload/
+ent.plist
+*.patchlog.json
+
+# Build output
+build/
+out/
+.deps/
+*.dylib
+__pycache__/

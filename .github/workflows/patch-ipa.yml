@@ -1,0 +1,48 @@
+# AI-generated. Downloads an IPA, patches it for iOS 10+ and uploads the result.
+# On a PUBLIC repository anyone signed in to GitHub can download the artifact:
+# run this in a private repository.
+name: Patch IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: Direct https link to a decrypted Geometry Dash 2.2091 IPA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain
+        run: sh ci/setup.sh
+
+      - name: Build and test libraries
+        run: |
+          sh build.sh
+          python3 tests/check_shim.py build/*.dylib
+          python3 tests/test_chkstk_emu.py build/libgdsys.dylib
+
+      - name: Download IPA
+        # The URL is read from the event file, never pasted into the script.
+        run: |
+          IPA_URL=$(jq -r '.inputs.ipa_url' "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$IPA_URL"
+          curl -sSfL --retry 3 --proto '=https' --proto-redir '=https' -o input.ipa "$IPA_URL"
+
+      - name: Patch and pack
+        run: sh patch_ipa.sh input.ipa out/GeometryDash-iOS10.ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GeometryDash-iOS10
+          path: out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

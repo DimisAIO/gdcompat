@@ -1,0 +1,44 @@
+# AI-generated. Builds the two libraries and publishes them as a GitHub release.
+name: Release libraries
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create (for example v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain
+        run: sh ci/setup.sh
+
+      - name: Build
+        run: sh build.sh
+
+      - name: Test
+        run: |
+          python3 tests/check_shim.py build/*.dylib
+          python3 tests/test_chkstk_emu.py build/libgdsys.dylib
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          (cd build && sha256sum *.dylib > SHA256SUMS)
+          gh release create "$TAG" \
+            build/libgdsys.dylib build/libgdobj.dylib build/SHA256SUMS \
+            --target "$GITHUB_SHA" \
+            --title "gdcompat $TAG" \
+            --notes "Compatibility libraries for Geometry Dash 2.2091 on iOS 10 and 12. This project is AI-generated: review it before use."
