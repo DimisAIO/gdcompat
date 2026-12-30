@@ -88,3 +88,9 @@ To apply one step at a time: `python3 patch.py GeometryJump chkstk`.
 - **App will not install**: check that AppSync Unified is installed.
 
 This project is not affiliated with RobTop Games. It is an unofficial backport ;)
+
+## License
+MIT (see `LICENSE`), except `src/chkstk.s`, which is adapted from Apple's
+libpthread and stays under the Apple Public Source License 2.0
+(see `LICENSES/APSL-2.0.txt`). This also applies to `libgdsys.dylib`, which is
+built from that file.
